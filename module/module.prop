@@ -1,0 +1,6 @@
+id=k70pro_force_dc
+name=K70 Pro Native PCC DC Dimming
+version=v2.0.0
+versionCode=200
+author=Re-fanren
+description=Zero-persistent-mount native libmiBrightness PCC DC dimming for Redmi K70 Pro (manet) with dynamic XML patching & Action toggle

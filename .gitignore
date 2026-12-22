@@ -1,0 +1,10 @@
+dist/
+__pycache__/
+*.pyc
+*.log
+module/mi.xml
+module/mi.xml.tmp
+module/.xml_stamp
+module/dc_off
+module/last_boot.log
+.DS_Store
