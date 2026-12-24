@@ -22,6 +22,7 @@
   3. 避免常驻 OverlayFS 在 Android 17 `zygote_next` 原生隔离进程检测（如 Duck Detector `Mount` 项）中暴露 `source=KSU`。
 - **OTA 自适应 & 参数可调**：每次重启若检测到系统版本（`ro.build.version.incremental`）、面板 XML 大小或 `config.sh` 变化，会自动基于新版原厂 XML 重新生成 `mi.xml`。
 - **管理器一键开关**：内置 `action.sh`，在 KernelSU / APatch 管理器中点击 **Action（执行操作）** 即可开关 DC 调光并记忆状态（写入/移除 `dc_off` 标记）。
+- **兼容 `late-load` 临时 Root 与 `ksud soft-reboot` 软重启**：内置 `late-load.sh` 并自动检测是否处于软重启 / 晚加载窗口，必要时热重启 `vendor.displayfeatureaidl-hal` 以重载内存配置（冷开机完全不触发）。
 
 ---
 
@@ -37,7 +38,7 @@
 
 ## 安装与参数调节
 
-1. 从 Releases 下载 `k70pro-force-dc-v2.0.0.zip`（或按下方说明自行打包）。
+1. 从 Releases 下载 `k70pro-force-dc-v2.1.0.zip`（或按下方说明自行打包）。
 2. 在 KernelSU / APatch / Magisk 中刷入并重启。
 3. 如需微调亮度下限，编辑 `/data/adb/modules/k70pro_force_dc/config.sh`（**无需重刷，重启自动重算生效**）：
 
@@ -52,6 +53,17 @@
    - `mount_ret=0`
    - `still_mounted=0`
    - `dc_en=true`
+   - 若通过 `ksud soft-reboot` 或 `late-load` 启动，还会额外记录 `reloaded hal old_pid=... new_pid=...`
+
+---
+
+## 临时 Root（`late-load`）与软重启（`ksud soft-reboot`）支持
+
+从 **v2.1.0** 起，本模块已支持 KernelSU 标准的 `late-load`（晚加载）和 `ksud soft-reboot`（模拟软重启）：
+
+- **工作机制**：`post-fs-data.sh`（同时被 `late-load.sh` 调用）在完成临时 `bind mount` 后，若检测到 `vendor.xiaomi.hardware.displayfeature_aidl-service` 已在运行（说明是软重启 / 晚加载而非冷开机），会在当前窗口自动热重启一次 `vendor.displayfeatureaidl-hal` 让其重载 `mi.xml`；随后 `service.sh` 照常自动卸载（`still_mounted=0`）并开启 DC。
+- **冷开机零影响**：冷开机时该 HAL 尚未启动，检测为空，直接跳过热重启逻辑。
+- **适用边界**：需要临时 Root 工具遵循 KernelSU 标准触发 `late-load.sh` / `post-fs-data.sh` + `service.sh` 生命周期；仅做 `killall zygote` 的非标准软重启脚本或免 Root / Shizuku 均不适用。
 
 ---
 
@@ -86,7 +98,7 @@
 python build.py
 ```
 
-输出文件：`dist/k70pro-force-dc-v2.0.0.zip`（脚本会自动拦截任何意外混入的 `mi.xml` / 日志 / 状态标记，并强制规范化 LF 行尾与 POSIX 文件权限）。
+输出文件：`dist/k70pro-force-dc-v2.1.0.zip`（脚本会自动拦截任何意外混入的 `mi.xml` / 日志 / 状态标记，并强制规范化 LF 行尾与 POSIX 文件权限）。
 
 ---
 
@@ -97,6 +109,7 @@ python build.py
 - Dynamically patches the user's own `/odm/etc/mdss_dsi_n11u_42_02_0a_dsc_cmd_mi.xml` during install and after OTAs or `config.sh` edits.
 - Replaces stock `PccDCCoeff` (which would cause a black screen under `min(1.0, coeff[2]*bl/autoMaxBl + coeff[3])`) with dynamically calculated safe coefficients.
 - Temporarily bind-mounts `mi.xml` in `post-fs-data.sh` and unmounts it in `service.sh` once `vendor.xiaomi.hardware.displayfeature_aidl-service` finishes initializing, leaving 0 residual mounts across `init`, `zygote_next`, and app namespaces.
+- Includes `late-load.sh` and automatic HAL reload inside `post-fs-data.sh` when `vendor.displayfeatureaidl-hal` is already running, enabling verified KernelSU `late-load` and `ksud soft-reboot` support without affecting cold boots.
 - Includes `action.sh` for 1-tap toggling in KernelSU / APatch Manager.
 
 ---

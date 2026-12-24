@@ -41,10 +41,10 @@ ui_print "- Patched mi.xml: DCType=2, DCDbvThresh=$DC_DBV_THRESH, PccDCCoeff=\"$
 ui_print "  (PanelMaxDbv=$PANEL_MAX_DBV, ManualMaxBl=$MANUAL_MAX_BL, autoMaxBl=$AUTO_MAX_BL, bl@thresh=$BL_AT_THRESH)"
 
 chown 0:0 "$MODPATH/module.prop" "$MODPATH/config.sh" "$MODPATH/common.sh" \
-  "$MODPATH/customize.sh" "$MODPATH/post-fs-data.sh" "$MODPATH/service.sh" \
+  "$MODPATH/customize.sh" "$MODPATH/post-fs-data.sh" "$MODPATH/late-load.sh" "$MODPATH/service.sh" \
   "$MODPATH/action.sh" "$MODPATH/uninstall.sh" "$MODPATH/mi.xml" 2>/dev/null || true
 chmod 0644 "$MODPATH/module.prop" "$MODPATH/config.sh" "$MODPATH/mi.xml" 2>/dev/null || true
-chmod 0755 "$MODPATH/common.sh" "$MODPATH/customize.sh" "$MODPATH/post-fs-data.sh" \
+chmod 0755 "$MODPATH/common.sh" "$MODPATH/customize.sh" "$MODPATH/post-fs-data.sh" "$MODPATH/late-load.sh" \
   "$MODPATH/service.sh" "$MODPATH/action.sh" "$MODPATH/uninstall.sh" 2>/dev/null || true
 chcon "$VENDOR_XML_CTX" "$MODPATH/mi.xml" 2>/dev/null || true
 

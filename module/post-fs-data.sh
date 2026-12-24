@@ -40,3 +40,23 @@ mount --bind "$MODDIR/mi.xml" "$TARGET" 2>>"$LOG"
 MRET=$?
 mount -o remount,bind,ro "$TARGET" 2>/dev/null || true
 echo "post-fs-data: target=$TARGET thresh=$DC_DBV_THRESH min_pct=$PCC_MIN_PCT mount_ret=$MRET" >> "$LOG"
+
+# On soft-reboot / late-load, class hal services keep running with stock XML in RAM.
+# On cold boot, displayfeature_aidl-service has not started yet, so this is a no-op.
+OLD_DF_PID="$(pidof vendor.xiaomi.hardware.displayfeature_aidl-service)"
+if [ "$MRET" -eq 0 ] && [ -n "$OLD_DF_PID" ]; then
+  stop vendor.displayfeatureaidl-hal 2>>"$LOG" || true
+  sleep 1
+  start vendor.displayfeatureaidl-hal 2>>"$LOG" || true
+  NEW_DF_PID=""
+  k=0
+  while [ "$k" -lt 5 ]; do
+    NEW_DF_PID="$(pidof vendor.xiaomi.hardware.displayfeature_aidl-service)"
+    if [ -n "$NEW_DF_PID" ] && [ "$NEW_DF_PID" != "$OLD_DF_PID" ]; then
+      break
+    fi
+    sleep 1
+    k=$((k + 1))
+  done
+  echo "post-fs-data: reloaded hal old_pid=$OLD_DF_PID new_pid=${NEW_DF_PID:-none}" >> "$LOG"
+fi
